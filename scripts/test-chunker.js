@@ -91,5 +91,17 @@ check('a decorator stays with the function under it', () => {
   assert.ok(!/^@cache/m.test(before.code), 'the decorator was left behind in the previous chunk');
 });
 
-console.log(`\n${passed}/7 chunker checks passed`);
-process.exit(passed === 7 ? 0 : 1);
+check('a chunk of a function body keeps the function name, not a local variable', () => {
+  const body = [];
+  for (let n = 0; n < 12; n += 1) body.push(`  const part${n} = await step(${n});`);
+  const source = ['async function send(url) {', ...body, '  return url;', '}'].join('\n');
+  const titles = chunkCode(source, { maxLines: 6, minLines: 4 }).map((chunk) => chunk.title);
+  assert.ok(titles.length > 1, titles.join(','));
+  assert.ok(
+    titles.every((title) => title === 'send' || title.startsWith('send (lines ')),
+    `a chunk of send's body was named after a local: ${titles.join(',')}`,
+  );
+});
+
+console.log(`\n${passed}/8 chunker checks passed`);
+process.exit(passed === 8 ? 0 : 1);
