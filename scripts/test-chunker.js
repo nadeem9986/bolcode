@@ -81,5 +81,15 @@ check('a one-line file is still one chunk', () => {
   assert.strictEqual(chunks[0].endLine, 1);
 });
 
-console.log(`\n${passed}/6 chunker checks passed`);
-process.exit(passed === 6 ? 0 : 1);
+check('a decorator stays with the function under it', () => {
+  const source = ['import os', 'A = 1', 'B = 2', 'C = 3', 'D = 4', 'E = 5', '@cache', 'def compute(x):', '    return x * 2'].join('\n');
+  const chunks = chunkCode(source);
+  const withDecorator = chunks.find((chunk) => chunk.title === 'compute');
+  assert.ok(withDecorator, chunks.map((c) => c.title).join(','));
+  assert.ok(withDecorator.code.startsWith('@cache'), withDecorator.code);
+  const before = chunks.find((chunk) => chunk.index === withDecorator.index - 1);
+  assert.ok(!/^@cache/m.test(before.code), 'the decorator was left behind in the previous chunk');
+});
+
+console.log(`\n${passed}/7 chunker checks passed`);
+process.exit(passed === 7 ? 0 : 1);
