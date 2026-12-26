@@ -39,6 +39,45 @@ function nameFromUrl(url) {
   }
 }
 
+// The server fetches whatever link a visitor pastes, so it must never be able to
+// reach this machine or the network it sits in. Localhost, private ranges,
+// link-local (where cloud metadata lives) and internal names are refused.
+function blockedHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return 'no host';
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return 'a local name';
+  if (host === '::1' || host === '::' || host === '0.0.0.0') return 'this machine';
+  if (host.startsWith('fe80') || host.startsWith('fc') || host.startsWith('fd')) return 'a private address';
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const a = Number(v4[1]);
+    const b = Number(v4[2]);
+    if (a === 0 || a === 10 || a === 127) return 'a private address';
+    if (a === 169 && b === 254) return 'a link-local address';
+    if (a === 172 && b >= 16 && b <= 31) return 'a private address';
+    if (a === 192 && b === 168) return 'a private address';
+    if (a === 100 && b >= 64 && b <= 127) return 'a private address';
+  }
+  return null;
+}
+
+function assertFetchable(raw) {
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new SourceError('That does not look like a link.');
+  }
+  if (!/^https?:$/.test(parsed.protocol)) {
+    throw new SourceError('Only http and https links can be read.');
+  }
+  const blocked = blockedHost(parsed.hostname);
+  if (blocked) {
+    throw new SourceError(`That link points at ${blocked}, so it cannot be read. Paste the code instead.`);
+  }
+  return parsed;
+}
+
 async function fetchText(url) {
   let target = url;
   let name = nameFromUrl(url);
@@ -55,14 +94,23 @@ async function fetchText(url) {
     );
   }
 
+  // Follow redirects by hand so every hop is checked, not just the first one.
   let response;
+  let hop = assertFetchable(target);
   try {
-    response = await fetch(target, {
-      headers: { 'User-Agent': 'bolcode', Accept: 'text/plain,*/*' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      redirect: 'follow',
-    });
+    for (let count = 0; count < 4; count += 1) {
+      response = await fetch(hop, {
+        headers: { 'User-Agent': 'bolcode', Accept: 'text/plain,*/*' },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        redirect: 'manual',
+      });
+      const location = response.headers.get('location');
+      if (response.status < 300 || response.status >= 400 || !location) break;
+      hop = assertFetchable(new URL(location, hop).toString());
+      target = hop.toString();
+    }
   } catch (error) {
+    if (error instanceof SourceError) throw error;
     throw new SourceError(`Could not reach that link (${error.message}).`);
   }
 
@@ -108,4 +156,4 @@ async function loadSource(input) {
   throw new SourceError('Paste a GitHub file link or some code.');
 }
 
-module.exports = { loadSource, SourceError, githubBlobToRaw };
+module.exports = { loadSource, SourceError, githubBlobToRaw, assertFetchable };
