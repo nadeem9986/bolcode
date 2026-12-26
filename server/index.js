@@ -71,7 +71,10 @@ async function handleLoad(req, res) {
   const body = await readBody(req);
   const source = await loadSource(body);
   const language = detectLanguage(source.name, source.code);
-  const chunks = chunkCode(source.code, { maxLines: 16, minLines: 6 }).slice(0, MAX_CHUNKS);
+  // one chunking, used for both the chunks the page gets and the flag that says
+  // whether it got all of them: two calls with different options can disagree
+  const all = chunkCode(source.code, { maxLines: 16, minLines: 6 });
+  const chunks = all.slice(0, MAX_CHUNKS);
 
   if (!chunks.length) throw new SourceError('That file has no code to explain.');
 
@@ -84,7 +87,7 @@ async function handleLoad(req, res) {
       url: source.url,
     },
     chunks,
-    truncated: chunkCode(source.code).length > MAX_CHUNKS,
+    truncated: all.length > MAX_CHUNKS,
   });
 }
 
