@@ -93,7 +93,11 @@ async function handleLoad(req, res) {
 
 async function handleExplain(req, res) {
   const body = await readBody(req, 4 * 1024 * 1024);
-  const chunks = Array.isArray(body.chunks) ? body.chunks.slice(0, MAX_CHUNKS) : [];
+  // Only chunks with code in them are worth explaining: an empty one came back as
+  // "this part has 0 lines", spoken as if it were an explanation of something.
+  const chunks = (Array.isArray(body.chunks) ? body.chunks : [])
+    .filter((chunk) => chunk && typeof chunk.code === 'string' && chunk.code.trim())
+    .slice(0, MAX_CHUNKS);
   if (!chunks.length) return sendJson(res, 400, { error: { message: 'No chunks were sent.' } });
 
   const language = config.languages[body.languageCode] || body.languageCode || config.defaultLanguage;
