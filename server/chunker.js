@@ -100,8 +100,16 @@ function chunkCode(code, options = {}) {
 
     const atTopLevel = TOP_LEVEL.test(line) && !blank;
     if (atTopLevel && buffer.length >= minLines && DECLARATION.test(line)) {
-      close(i);
-      start = i;
+      // A decorator belongs to the declaration under it, so the cut moves up past
+      // any @lines: hearing "@cache" at the end of the previous chunk explains nothing.
+      let cut = i;
+      while (cut - 1 >= start && /^\s*@/.test(lines[cut - 1])) cut -= 1;
+      // the decorator lines are already in the buffer: take them back out, close
+      // the chunk before them, and start the next chunk with them
+      const carry = buffer.splice(Math.max(0, cut - start));
+      close(i - carry.length);
+      start = cut;
+      buffer = carry;
     }
 
     if (!buffer.length) start = i;
