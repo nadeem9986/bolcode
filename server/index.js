@@ -143,6 +143,9 @@ async function handleExplain(req, res) {
 async function handleQuestion(req, res) {
   const body = await readBody(req, 4 * 1024 * 1024);
   const chunks = Array.isArray(body.chunks) ? body.chunks.slice(0, MAX_CHUNKS) : [];
+  // A question about no code is a question with nothing to answer: the page would
+  // speak "what does this part do?" with no part behind it.
+  if (!chunks.length) return sendJson(res, 400, { error: { message: 'No chunks were sent.' } });
   const language = config.languages[body.languageCode] || body.languageCode || config.defaultLanguage;
   const code = chunks.map((chunk) => chunk.code).join('\n\n');
 
@@ -180,6 +183,9 @@ async function handleAnswer(req, res) {
   const language = config.languages[body.languageCode] || body.languageCode || config.defaultLanguage;
   const transcript = String(body.transcript || '').trim();
   if (!transcript) return sendJson(res, 400, { error: { message: 'There is no answer to mark.' } });
+  // Marking against no question told the learner "not quite" about something that
+  // was never asked; say what is missing instead.
+  if (!String(body.question || '').trim()) return sendJson(res, 400, { error: { message: 'There is no question to mark against.' } });
 
   const marked = await provider.gradeAnswer({
     question: body.question || '',
