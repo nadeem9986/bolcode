@@ -1,0 +1,16 @@
+{
+  "name": "bolcode",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a file or a GitHub link and hear it explained a chunk at a time in Kannada or Hindi, with the spoken chunk highlighted, then answer one question out loud and get marked. Sarvam Saaras, the Sarvam chat model and Bulbul.",
+  "main": "server/index.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/index.js",
+    "prove": "node scripts/prove.js",
+    "test": "node scripts/test-chunker.js && node scripts/test-playlist.js"
+  },
+  "keywords": ["sarvam", "kannada", "hindi", "code tutor", "speech-to-text", "text-to-speech"],
+  "author": "Nadeem A",
+  "license": "UNLICENSED"
+}

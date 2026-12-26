@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BolCode — hear your code explained</title>
+    <meta name="description" content="Paste a file or a GitHub link and hear it explained a chunk at a time in Kannada or Hindi, then answer one question out loud." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="mark">&lt;/&gt;</span>
+        <span>
+          <strong>BolCode</strong>
+          <small>ಕೋಡ್ ಕೇಳಿ ಕಲಿಯಿರಿ · कोड सुनकर सीखिए</small>
+        </span>
+      </div>
+      <div class="controls">
+        <span id="providerBadge" class="badge badge-wait">checking…</span>
+        <label class="field">
+          <span>Explain in</span>
+          <select id="lang">
+            <option value="kn" selected>ಕನ್ನಡ</option>
+            <option value="hi">हिन्दी</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <section class="card source">
+        <form id="loadForm">
+          <label class="field wide">
+            <span>GitHub file link, or any raw text URL</span>
+            <input id="urlInput" type="url" placeholder="https://github.com/owner/repo/blob/main/src/app.js" />
+          </label>
+          <div class="or">or paste the code</div>
+          <textarea id="codeInput" rows="5" placeholder="function total(items) { ... }"></textarea>
+          <div class="row">
+            <button type="submit" class="primary">Load it</button>
+            <button type="button" id="sampleBtn" class="ghost">Use the sample file</button>
+          </div>
+          <p id="loadError" class="error" hidden></p>
+        </form>
+      </section>
+
+      <section id="workArea" class="work" hidden>
+        <div class="card code-card">
+          <div class="section-head">
+            <h2 id="fileName">file</h2>
+            <span id="fileMeta" class="meta"></span>
+          </div>
+          <div id="codeView" class="code" aria-label="code with the current chunk highlighted"></div>
+          <div class="row">
+            <button id="startBtn" class="primary">Walk me through it</button>
+            <button id="stopBtn" class="ghost" hidden>Pause</button>
+            <button id="questionBtn" class="ghost" hidden>Ask me a question</button>
+          </div>
+          <div class="progress"><span id="progressBar"></span></div>
+          <p id="playError" class="error" hidden></p>
+        </div>
+
+        <div class="side">
+          <section class="card">
+            <div class="section-head">
+              <h2>Now explaining</h2>
+              <span id="chunkBadge" class="badge">—</span>
+            </div>
+            <p id="chunkTitle" class="chunk-title">Press "Walk me through it".</p>
+            <p id="explanation" class="explanation"></p>
+            <p id="keyPoint" class="key-point"></p>
+            <audio id="audio" hidden></audio>
+            <div id="explainNotes" class="notes"></div>
+          </section>
+
+          <section id="questionCard" class="card" hidden>
+            <div class="section-head">
+              <h2>Your turn</h2>
+              <span id="verdictBadge" class="badge" hidden></span>
+            </div>
+            <p id="questionText" class="question"></p>
+            <div class="row">
+              <button id="recordBtn" class="primary">Hold to answer</button>
+              <button id="playQuestionBtn" class="ghost">Hear it again</button>
+            </div>
+            <form id="answerForm" class="text-row">
+              <input id="answerInput" type="text" placeholder="or type your answer" />
+              <button type="submit">Mark it</button>
+            </form>
+            <p id="heardAnswer" class="heard"></p>
+            <p id="feedback" class="feedback"></p>
+            <div id="answerNotes" class="notes"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Speech in: Saaras · explanations, questions and marking: the Sarvam chat model · voice: Bulbul.
+        With no key in <code>.env</code> the app runs on a labelled stub and says so.
+      </p>
+    </footer>
+
+    <script src="playlist.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
