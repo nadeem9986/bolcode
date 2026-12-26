@@ -10,6 +10,13 @@
  */
 
 const DECLARATION = /^\s*(?:export\s+)?(?:async\s+)?(?:function|class|def|interface|struct|fn|func|const|let|var|type)\s+([A-Za-z_$][\w$]*)/;
+// What may name a chunk: a top-level declaration, or a function/class at any depth.
+// A local `const body = await ...` names a variable inside a function, not the chunk,
+// so a chunk of a function's body keeps the name of the function it is inside.
+const NAMED = /^(?:export\s+)?(?:async\s+)?(?:function|class|def|interface|struct|fn|func|const|let|var|type)\s+([A-Za-z_$][\w$]*)/;
+const NAMED_BLOCK = /^\s*(?:export\s+)?(?:async\s+)?(?:function|class|def|interface|struct|fn|func)\s+([A-Za-z_$][\w$]*)/;
+// a comment or a decorator above a declaration belongs to that declaration, not to the chunk's name
+const LEADING_NOISE = /^\s*(?:\/\/|#(?!\[)|\/\*|\*|@)/;
 const TOP_LEVEL = /^[^\s#/]/;
 
 const LANGUAGE_BY_EXTENSION = {
@@ -42,12 +49,41 @@ function detectLanguage(filename = '', code = '') {
   return 'text';
 }
 
-function titleFor(lines, startLine, endLine) {
+function firstSignificant(lines) {
   for (const line of lines) {
-    const match = line.match(DECLARATION);
-    if (match) return match[1];
+    if (!line.trim()) continue;
+    if (LEADING_NOISE.test(line)) continue;
+    return line;
   }
-  const first = lines.find((line) => line.trim().length) || '';
+  return '';
+}
+
+function indentOf(line) {
+  return line.length - line.trimStart().length;
+}
+
+/**
+ * Names a chunk after the code it starts, never after a local variable inside it.
+ *
+ * A chunk that is the middle of a function keeps the function's name: hearing
+ * "now we are in `body`" for the rest of `transcribe` names a variable, not code.
+ */
+function titleFor(lines, startLine, endLine, enclosing) {
+  const block = lines.map((line) => line.match(NAMED_BLOCK)).find(Boolean);
+  if (block) return block[1];
+
+  const first = firstSignificant(lines);
+  const named = first.match(NAMED);
+  if (named) return named[1];
+
+  // an indented `var els = {` opens a block of its own; the same line inside a
+  // function is a local, and the function's name explains the chunk better
+  const loose = first.match(DECLARATION);
+  if (loose && !(enclosing.name && indentOf(first) > enclosing.indent)) return loose[1];
+
+  if (enclosing.name && indentOf(first) > enclosing.indent) {
+    return `${enclosing.name} (lines ${startLine}-${endLine})`;
+  }
   if (/^\s*(?:import|#include|package|using)\b/.test(first)) return `imports (lines ${startLine}-${endLine})`;
   return `lines ${startLine}-${endLine}`;
 }
@@ -68,6 +104,9 @@ function chunkCode(code, options = {}) {
   const chunks = [];
   let buffer = [];
   let start = 0;
+  // the declaration the file is inside, for chunks that are the middle of a function
+  let enclosing = { name: '', indent: -1 };
+  let chunkEnclosing = enclosing;
 
   const close = (endIndex) => {
     if (!buffer.length) return;
@@ -83,7 +122,7 @@ function chunkCode(code, options = {}) {
       startLine,
       endLine,
       code: body,
-      title: titleFor(buffer, startLine, endLine),
+      title: titleFor(buffer, startLine, endLine, chunkEnclosing),
     });
     buffer = [];
   };
@@ -110,10 +149,17 @@ function chunkCode(code, options = {}) {
       close(i - carry.length);
       start = cut;
       buffer = carry;
+      chunkEnclosing = enclosing;
     }
 
-    if (!buffer.length) start = i;
+    if (!buffer.length) {
+      start = i;
+      chunkEnclosing = enclosing;
+    }
     buffer.push(line);
+
+    const opens = line.match(NAMED) || line.match(NAMED_BLOCK);
+    if (opens) enclosing = { name: opens[1], indent: indentOf(line) };
 
     // over the limit: cut at the next blank line, or here if the block is done
     if (buffer.length >= maxLines) {
