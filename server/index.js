@@ -79,7 +79,7 @@ async function handleLoad(req, res) {
     file: {
       name: source.name,
       language,
-      lineCount: source.code.split('\n').length,
+      lineCount: source.code.replace(/\n$/, '').split('\n').length, // the last newline ends the last line, it does not start another
       kind: source.kind,
       url: source.url,
     },
