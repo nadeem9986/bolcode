@@ -328,6 +328,10 @@
         if (data.audio && data.audio.base64) {
           els.audio.src = 'data:' + data.audio.mimeType + ';base64,' + data.audio.base64;
           els.audio.play().catch(function () {});
+        } else if (data.audioError) {
+          // The question is on screen but the voice is not coming; say why, the way
+          // the chunk walkthrough already does, instead of leaving a silent page.
+          showError(els.playError, 'The voice for the question failed: ' + data.audioError);
         }
       })
       .catch(function (error) {
@@ -372,6 +376,9 @@
         if (data.audio && data.audio.base64) {
           els.audio.src = 'data:' + data.audio.mimeType + ';base64,' + data.audio.base64;
           els.audio.play().catch(function () {});
+        } else if (data.audioError) {
+          els.answerNotes.innerHTML = els.answerNotes.innerHTML
+            + '<p>' + escapeHtml('The voice for this reply failed: ' + data.audioError) + '</p>';
         }
       })
       .catch(function (error) {
