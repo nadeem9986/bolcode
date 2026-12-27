@@ -42,9 +42,26 @@ function nameFromUrl(url) {
 // The server fetches whatever link a visitor pastes, so it must never be able to
 // reach this machine or the network it sits in. Localhost, private ranges,
 // link-local (where cloud metadata lives) and internal names are refused.
+// An IPv4 address written the IPv6 way (::ffff:127.0.0.1, or ::ffff:7f00:1 in hex)
+// reaches the same machine, so it is checked as the address it stands for. Without
+// this, "[::ffff:169.254.169.254]" walked past every range below.
+function ipv4InV6(host) {
+  const match = /^::ffff:(.+)$/.exec(host);
+  if (!match) return null;
+  const rest = match[1];
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(rest)) return rest;
+  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(rest);
+  if (!hex) return null;
+  const high = parseInt(hex[1], 16);
+  const low = parseInt(hex[2], 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+}
+
 function blockedHost(hostname) {
   const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) return 'no host';
+  const mapped = ipv4InV6(host);
+  if (mapped) return blockedHost(mapped);
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) return 'a local name';
   if (host === '::1' || host === '::' || host === '0.0.0.0') return 'this machine';
   if (host.startsWith('fe80') || host.startsWith('fc') || host.startsWith('fd')) return 'a private address';
