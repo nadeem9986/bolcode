@@ -241,17 +241,23 @@
     els.progressBar.style.width = Math.round(Playlist.progress(state.playlist) * 100) + '%';
 
     if (chunk.audio && chunk.audio.base64) {
+      nextBtn.hidden = true;
       els.audio.src = 'data:' + chunk.audio.mimeType + ';base64,' + chunk.audio.base64;
       els.audio.play().catch(function () {
         // autoplay refused: the text is already on screen, and the button works
       });
-    } else if (chunk.audioError) {
-      showError(els.playError, 'The voice for this chunk failed: ' + chunk.audioError);
+    } else {
+      // Only the audio's "ended" event moved the walk on, so a chunk with no voice
+      // left it stuck on that chunk with no way forward. The words are on screen, so
+      // the reader gets a button instead.
+      if (chunk.audioError) showError(els.playError, 'The voice for this chunk failed: ' + chunk.audioError);
       els.audio.removeAttribute('src');
+      nextBtn.hidden = false;
     }
   }
 
   function finish() {
+    nextBtn.hidden = true;
     state.playlist = Playlist.pause(state.playlist);
     els.progressBar.style.width = '100%';
     els.chunkBadge.textContent = 'done';
@@ -261,11 +267,25 @@
     els.questionBtn.classList.add('primary');
   }
 
-  els.audio.addEventListener('ended', function () {
+  function advance() {
     state.playlist = Playlist.next(state.playlist);
     if (state.playlist.done) finish();
     else playCurrent();
+  }
+
+  // The button a chunk without a voice would otherwise leave the reader without.
+  var nextBtn = document.createElement('button');
+  nextBtn.type = 'button';
+  nextBtn.className = 'ghost';
+  nextBtn.textContent = 'Next chunk';
+  nextBtn.hidden = true;
+  nextBtn.addEventListener('click', function () {
+    showError(els.playError, '');
+    advance();
   });
+  if (els.stopBtn.parentNode) els.stopBtn.parentNode.insertBefore(nextBtn, els.stopBtn.nextSibling);
+
+  els.audio.addEventListener('ended', advance);
 
   els.startBtn.addEventListener('click', walk);
 
