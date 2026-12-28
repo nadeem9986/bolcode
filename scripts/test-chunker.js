@@ -24,7 +24,9 @@ const python = [
 ].join('\n');
 
 let passed = 0;
+let total = 0;
 function check(name, fn) {
+  total += 1;
   try {
     fn();
     passed += 1;
@@ -103,5 +105,7 @@ check('a chunk of a function body keeps the function name, not a local variable'
   );
 });
 
-console.log(`\n${passed}/8 chunker checks passed`);
-process.exit(passed === 8 ? 0 : 1);
+// The total is counted, not written down: a fixed "/8" failed the suite as soon as a
+// ninth check was added, even though every check passed.
+console.log(`\n${passed}/${total} chunker checks passed`);
+process.exit(passed === total ? 0 : 1);
