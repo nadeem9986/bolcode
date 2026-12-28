@@ -143,7 +143,9 @@ async function fetchText(url) {
   }
 
   const text = await response.text();
-  if (text.length > MAX_BYTES) {
+  // The limit is in bytes, so it is measured in bytes: counting characters let a 450 KB
+  // file of rupee signs through as "150000" against a 300 KB limit.
+  if (Buffer.byteLength(text, 'utf8') > MAX_BYTES) {
     throw new SourceError('That file is over 300 KB. Paste the part you want explained.');
   }
   if (!text.trim()) throw new SourceError('That file is empty.');
