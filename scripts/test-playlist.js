@@ -12,7 +12,9 @@ new Function('window', source)(windowShim);
 const Playlist = windowShim.Playlist;
 
 let passed = 0;
+let total = 0;
 function check(name, fn) {
+  total += 1;
   try {
     fn();
     passed += 1;
@@ -63,5 +65,7 @@ check('an empty playlist never plays', () => {
   assert.strictEqual(Playlist.progress(state), 0);
 });
 
-console.log(`\n${passed}/5 playlist checks passed`);
-process.exit(passed === 5 ? 0 : 1);
+// Counted, not written down: a fixed "/5" fails the suite as soon as a sixth check is
+// added, even when every check passes.
+console.log(`\n${passed}/${total} playlist checks passed`);
+process.exit(passed === total ? 0 : 1);
