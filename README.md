@@ -58,6 +58,12 @@ node server/index.js
 `server/config.js` is the only place the key and the model names are read. The
 badge turns green and every call switches to Sarvam.
 
+## A 20 second look
+
+[docs/demo.mp4](docs/demo.mp4) is a 20 second walkthrough, recorded in stub mode:
+the chunks highlight one at a time, the explanation follows, and the question at
+the end is the stub's own.
+
 ## What is real and what is stubbed
 
 | Piece | No key (stub) | With a key |
