@@ -344,6 +344,38 @@
 
   els.questionBtn.addEventListener('click', ask);
 
+  // The selector said English while the panel still showed Kannada: the language was read
+  // only when a request went out, so a change took effect at the next chunk and nothing on
+  // screen said so. A change now re-asks for what is on screen, in the language selected.
+  els.lang.addEventListener('change', function () {
+    if (!state.chunks.length) return;
+    if (state.explained && state.explained.length) {
+      var index = state.playlist ? state.playlist.index : 0;
+      post('/api/explain', {
+        chunks: state.chunks,
+        languageCode: els.lang.value,
+        fileName: state.file.name,
+        fileLanguage: state.file.language,
+      })
+        .then(function (data) {
+          state.explained = data.chunks;
+          // Mid-walk the chunk is played again, so the voice and the words agree.
+          if (state.playlist && state.playlist.playing) playCurrent();
+          else {
+            var chunk = state.explained[index];
+            if (!chunk) return;
+            els.explanation.textContent = chunk.explanation;
+            els.keyPoint.textContent = chunk.keyPoint || '';
+          }
+        })
+        .catch(function () { /* keep the words that are already there rather than break the walk */ });
+      return;
+    }
+    // A question on screen: asked again in the new language, but never over an answer
+    // that was already marked.
+    if (!els.questionCard.hidden && els.verdictBadge.hidden) ask();
+  });
+
   els.playQuestionBtn.addEventListener('click', function () {
     if (!state.question || !state.question.audio) return;
     els.audio.src = 'data:' + state.question.audio.mimeType + ';base64,' + state.question.audio.base64;
