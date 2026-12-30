@@ -421,7 +421,13 @@
   els.answerForm.addEventListener('submit', function (event) {
     event.preventDefault();
     var text = els.answerInput.value.trim();
-    if (!text) return;
+    if (!text) {
+      // Pressing "Mark it" with an empty box used to do nothing at all, which reads as a
+      // button that does not work. Say what is missing instead.
+      els.feedback.textContent = 'Type your answer, or hold the button and say it.';
+      els.answerInput.focus();
+      return;
+    }
     mark(text);
     els.answerInput.value = '';
   });
